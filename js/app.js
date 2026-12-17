@@ -1,9 +1,7 @@
 'use strict';
 /* =========================================================
-   Oyun Gecesi — sunucusuz parti oyunları
-   Temel fikir: Oda kodu = oyun ayarları + rastgele tohum (seed).
-   Her telefon aynı kodla aynı rastgele dağıtımı HESAPLAR,
-   böylece hiçbir veritabanına / sunucuya gerek kalmaz.
+   Oyun Gecesi — ortak yardımcılar + tek telefonla oynanan oyunlar
+   Çevrimiçi oda sistemi: js/net.js, js/room.js, js/online/*.js
    ========================================================= */
 
 /* ---------- Küçük yardımcılar ---------- */
@@ -239,11 +237,10 @@ function impSummary(c) {
   return `${c.n} oyuncu · ${c.k} imposter · ${IMP_MODES[c.mode]} · ${cat}`;
 }
 
+/* Tek telefon modu: ayarlar + tohum adrese yazılır (#/t/KOD), sayfa yenilense de dağıtım aynı kalır */
 const GAMEDEF = {
   V: { id: 'vk', name: 'Vampir Köylü', len: 3, parse: ([n, v, mask]) => ({ n, v, mask }),
-    valid: c => c.n >= 4 && c.n <= 30 && c.v >= 1 && c.mask < 32 && c.v + popcount(c.mask) <= c.n, describe: vkSummary, card: vkCard,
-    subs: { anlatici: c => narrView(c) },
-    extras: [{ sub: 'anlatici', label: '📜 Anlatıcı ekranı', small: 'tüm rolleri gösterir', confirm: 'Bu ekran TÜM rolleri gösterir. Sadece anlatıcı açmalı. Devam?' }] },
+    valid: c => c.n >= 4 && c.n <= 30 && c.v >= 1 && c.mask < 32 && c.v + popcount(c.mask) <= c.n, describe: vkSummary, card: vkCard, narr: true },
   I: { id: 'imp', name: 'İmposter', len: 4, parse: ([n, k, cat, mode]) => ({ n, k, cat, mode }),
     valid: c => c.n >= 3 && c.n <= 30 && c.k >= 1 && c.k < c.n && c.mode <= 2 && c.cat <= IMP_CATS.length, describe: impSummary, card: impCard },
 };
@@ -251,22 +248,6 @@ const GAMEDEF = {
 /* =========================================================
    Sayfalar
    ========================================================= */
-function home() {
-  const saved = store.get('join');
-  view(`
-  <header class="hero"><div class="logo">🎲</div><h1>Oyun Gecesi</h1><p>Arkadaş toplantıları için parti oyunları</p></header>
-  ${saved && decode(saved.code) ? `<button class="resume" data-act="resume">↩ Devam et: <b>${esc(saved.code)}</b> · Oyuncu ${saved.seat}</button>` : ''}
-  <form class="join" onsubmit="return false"><input id="code" placeholder="Oda kodu, ör. V82B-K3QZ" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-act="join">Katıl</button></form>
-  ${GAME_GROUPS.map(([gid, gname]) => `<h2>${gname}</h2><div class="grid">
-    ${GAMES.filter(g => g.group === gid).map(g => `<a class="game" href="#/${g.id}" style="--c:${g.color}"><span class="ge">${g.emoji}</span><b>${g.name}</b><small>${g.tag}</small><em>${g.players}</em></a>`).join('')}
-  </div>`).join('')}
-  <footer class="foot">Sunucu yok, üyelik yok. Oda kodu tüm ayarları taşır; herkesin telefonu aynı dağıtımı kendisi hesaplar.</footer>`, {
-    join() { const c = decode($('#code').value); if (!c) return toast('Kod geçersiz'); go('o/' + c.code); },
-    resume() { go('o/' + saved.code + '/' + saved.seat); },
-  });
-  $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') acts.join(); });
-}
-
 function vkSetup() {
   F = { n: 8, v: 2, roles: new Set(['doktor', 'gozcu']) };
   let vTouched = false;
@@ -284,15 +265,15 @@ function vkSetup() {
     sum();
   };
   view(`${hdr('🧛 Vampir Köylü')}
-    <div class="rules">Köylüler gündüz tartışıp oylamayla vampirleri bulmaya çalışır, vampirler her gece birini avlar. <b>Anlatıcı oyuncu sayısına dahil değil.</b> Herkes kendi telefonunda rolünü görür; anlatıcı tüm rolleri ve gece sırasını görür.</div>
+    <div class="rules">Köylüler gündüz tartışıp oylamayla vampirleri bulmaya çalışır, vampirler her gece birini avlar. <b>Anlatıcı oyuncu sayısına dahil değil.</b> Telefon elden ele dolaşır, herkes rolünü görür; sonra anlatıcı ekranı tüm rolleri ve gece sırasını gösterir. <b>Herkesin kendi telefonuyla oynamak için ana sayfadan oda kurun.</b></div>
     <div class="panel">${stepper('n', 'Oyuncu sayısı', 4, 20, 'Anlatıcı hariç')}${stepper('v', 'Vampir sayısı', 1, 6, 'Öneri: ≤6 kişi 1 · ≤11 kişi 2 · fazlası 3')}</div>
     <h2>Özel roller</h2>
     <div class="roles">${SPECIALS.map(r => `<button class="rolechip ${F.roles.has(r) ? 'on' : ''}" data-act="toggle" data-arg="roles|${r}" style="--c:${ROLES[r].color}"><span>${ROLES[r].emoji}</span><b>${ROLES[r].name}</b><small>${ROLES[r].short}</small></button>`).join('')}</div>
     <div class="sum" id="sum"></div>
-    <button class="btn big wide" id="start" data-act="start">Rolleri dağıt</button>`, {
+    <button class="btn big wide" id="start" data-act="start">Telefonu dolaştırarak dağıt</button>`, {
     start() {
       const mask = SPECIALS.reduce((m, r, i) => (F.roles.has(r) ? m | (1 << i) : m), 0);
-      go('o/' + encode('V', [F.n, F.v, mask], newSeed()));
+      go('t/' + encode('V', [F.n, F.v, mask], newSeed()));
     },
   });
   sum();
@@ -311,93 +292,35 @@ function impSetup() {
     <div class="panel">${stepper('n', 'Oyuncu sayısı', 3, 20)}${stepper('k', 'İmposter sayısı', 1, 5)}</div>
     <h2>Mod</h2>${chips('mode', IMP_MODES.map((m, i) => [i, m]))}<p class="hint" id="modehint">${IMP_MODE_HINT[0]}</p>
     <div id="catwrap"><h2>Kategori</h2>${chips('cat', [[IMP_CATS.length, '🎲 Karışık'], ...IMP_CATS.map((c, i) => [i, c.emoji + ' ' + c.name])])}</div>
-    <button class="btn big wide" data-act="start">Oyunu kur</button>`, {
-    start() { go('o/' + encode('I', [F.n, F.k, F.cat, F.mode], newSeed())); },
+    <button class="btn big wide" data-act="start">Telefonu dolaştırarak dağıt</button>`, {
+    start() { go('t/' + encode('I', [F.n, F.k, F.cat, F.mode], newSeed())); },
   });
 }
 
-/* ---------- Oda ---------- */
-function roomRoute(code, sub) {
+/* ---------- Tek telefon ---------- */
+function tekRoute(code, sub) {
   const c = decode(code);
-  if (!c) { toast('Kod geçersiz'); return go(''); }
-  if (code !== c.code) return go('o/' + c.code + (sub ? '/' + sub : ''));
-  if (sub && c.d.subs && c.d.subs[sub]) return c.d.subs[sub](c);
-  if (c.d.card && sub === 'tek') return passView(c);
-  if (c.d.card && sub && +sub >= 1 && +sub <= c.cfg.n) return seatView(c, +sub);
-  (c.d.room || roomView)(c);
-}
-const roomUrl = c => location.href.split('#')[0] + '#/o/' + c.code;
-async function shareRoom(c) {
-  const url = roomUrl(c);
-  if (navigator.share) { try { await navigator.share({ title: 'Oyun Gecesi', text: `${c.d.name} odasına katıl: ${c.code}`, url }); } catch (e) { /* iptal */ } return; }
-  copyText(url);
-}
-function copyText(t) {
-  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Kopyalandı ✓'), () => prompt('Kopyala:', t));
-  else prompt('Kopyala:', t);
+  if (!c) { toast('Bağlantı geçersiz'); return go(''); }
+  if (sub === 'anlatici' && c.d.narr) return narrView(c);
+  passView(c);
 }
 const getRound = c => store.get('round:' + c.code, 1);
 const setRound = (c, r) => store.set('round:' + c.code, r);
-
-function roomView(c) {
-  view(`${hdr(c.d.name, c.d.id)}
-    <div class="codebox"><small>Oda kodu</small><div class="code">${c.code}</div><div class="cfg">${c.d.describe(c.cfg)}</div>
-      <div class="row2"><button class="btn ghost" data-act="share">🔗 Linki paylaş</button><button class="btn ghost" data-act="copy">📋 Kodu kopyala</button></div></div>
-    <h2>Numaranı seç</h2>
-    <p class="hint">Herkes farklı bir numara seçsin. En kolayı: oturma sırasına göre 1'den başlayın.</p>
-    <div class="seats">${range(c.cfg.n).map(i => `<a class="seat" href="#/o/${c.code}/${i + 1}">${i + 1}</a>`).join('')}</div>
-    <h2>Diğer seçenekler</h2>
-    ${(c.d.extras || []).map((x, i) => `<button class="btn ghost wide" data-act="extra" data-arg="${i}">${x.label} <small>(${x.small})</small></button>`).join('')}
-    <a class="btn ghost wide" href="#/o/${c.code}/tek">📱 Tek telefonla dağıt <small>(telefon elden ele dolaşır)</small></a>`, {
-    share: () => shareRoom(c),
-    copy: () => copyText(c.code),
-    extra(a) { const x = c.d.extras[+a]; if (!x.confirm || confirm(x.confirm)) go('o/' + c.code + '/' + x.sub); },
-  });
-}
-
-const roundBar = r => `<div class="roundbar"><button data-act="prev" aria-label="Önceki tur">‹</button><span>Tur <b>${r}</b></span><button data-act="next" aria-label="Sonraki tur">›</button></div>`;
 const flipCard = card => `<div class="flip" data-act="flip" style="--c:${card.color}"><div class="inner">
   <div class="face back"><div class="big">👆</div><b>Kartını görmek için dokun</b><small>Etrafındakiler bakmasın · tekrar dokununca kapanır</small></div>
   <div class="face front">${card.html}</div></div></div>`;
 
-function seatView(c, seat) {
-  let round = getRound(c);
-  const render = () => {
-    setRound(c, round);
-    store.set('join', { code: c.code, seat });
-    const card = c.d.card(c.cfg, c.seed, round, seat);
-    const ck = card.clock ? clockActs(card.clock) : null;
-    view(`${hdr(c.d.name, 'o/' + c.code)}
-      ${roundBar(round)}
-      <div class="who">Oyuncu <b>${seat}</b> · Oda ${c.code}</div>
-      ${flipCard(card)}
-      ${card.extra || ''}
-      ${ck ? `<h2>Sayaç</h2>${clockBlock(card.clock)}` : ''}
-      ${card.reveal ? `<div id="rv"></div><button class="btn ghost wide" data-act="reveal">🔍 Tur bitti — sonucu göster</button>` : ''}
-      <button class="btn wide" data-act="next">${c.d.extras ? 'Yeni oyun (yeni roller) ▶' : 'Sonraki tur ▶'}</button>
-      <p class="hint center">Herkes aynı tur numarasında olmalı — ekranların üstündeki tur numarasını karşılaştırın.</p>`, Object.assign({}, ck ? ck.acts : {}, {
-      flip: (a, b) => b.classList.toggle('open'),
-      prev() { if (round > 1) { round--; render(); } },
-      next() { round++; render(); },
-      reveal() { if (confirm('Sonuç açıklansın mı?')) $('#rv').innerHTML = card.reveal(); },
-    }));
-    if (ck) ck.init();
-  };
-  render();
-}
-
 function passView(c) {
   let round = getRound(c), i = 0, shown = false;
   const A = {
-    prev() { if (round > 1) { round--; i = 0; shown = false; render(); } },
-    next() { round++; i = 0; shown = false; render(); },
+    next() { if (i > 0 && i < c.cfg.n && !confirm('Yeni dağıtım yapılsın mı?')) return; round++; i = 0; shown = false; render(); },
     show() { shown = true; render(); },
     hide() { shown = false; i++; render(); },
   };
   const dots = () => `<div class="dots">${range(c.cfg.n).map(j => `<i class="${j < i ? 'done' : j === i ? 'cur' : ''}"></i>`).join('')}</div>`;
   const render = () => {
     setRound(c, round);
-    const head = hdr(c.d.name, 'o/' + c.code) + roundBar(round);
+    const head = hdr(c.d.name, c.d.id);
     if (i < c.cfg.n && !shown) {
       return view(`${head}<div class="pass"><div class="big">📱</div><small>Sıradaki</small><h2>Oyuncu ${i + 1}</h2><p>Telefonu ona ver. Sadece o baksın!</p>
         <button class="btn big wide" data-act="show">Ben Oyuncu ${i + 1}'im — göster</button>${dots()}</div>`, A);
@@ -407,10 +330,9 @@ function passView(c) {
       return view(`${head}<div class="who">Oyuncu <b>${i + 1}</b></div><div class="card" style="--c:${card.color}">${card.html}</div>
         <button class="btn big wide" data-act="hide">Gördüm, gizle ▶</button>`, A);
     }
-    if (c.d.extras) {
-      const x = c.d.extras[0];
-      return view(`${head}<div class="pass"><div class="big">✅</div><h2>Herkes rolünü gördü</h2><p>Oyunu buradan yönetin:</p>
-        <a class="btn big wide" href="#/o/${c.code}/${x.sub}">${x.label}</a>
+    if (c.d.narr) {
+      return view(`${head}<div class="pass"><div class="big">✅</div><h2>Herkes rolünü gördü</h2><p>Telefonu anlatıcıya verin:</p>
+        <a class="btn big wide" href="#/t/${c.code}/anlatici">📜 Anlatıcı ekranı <small>tüm rolleri gösterir</small></a>
         <button class="btn ghost wide" data-act="next">🔁 Yeni dağıtım (yeni roller)</button></div>`, A);
     }
     const card = c.d.card(c.cfg, c.seed, round, 1);
@@ -419,7 +341,7 @@ function passView(c) {
     view(`${head}<div class="pass"><div class="big">✅</div><h2>Herkes kartını gördü</h2></div>${card.extra || ''}
       <h2>Sayaç</h2>${clockBlock(secs)}
       ${card.reveal ? '<div id="rv"></div><button class="btn ghost wide" data-act="reveal">🔍 Tur bitti — sonucu göster</button>' : ''}
-      <button class="btn big wide" data-act="next">Sonraki tur ▶</button>`, Object.assign({}, A, ck.acts, {
+      <button class="btn big wide" data-act="next">▶ Yeni tur (yeni kelime)</button>`, Object.assign({}, A, ck.acts, {
       reveal() { if (confirm('Sonuç açıklansın mı?')) $('#rv').innerHTML = card.reveal(); },
     }));
     ck.init();
@@ -446,16 +368,16 @@ function narrView(c) {
       has('avci') && '🏹 Avcı ölürse hemen bir kişiyi yanında götürür.',
     ].filter(Boolean);
     const ck = clockActs(180);
-    view(`${hdr('📜 Anlatıcı', 'o/' + c.code)}${roundBar(round)}
+    view(`${hdr('📜 Anlatıcı', 'vk')}
       <div id="win"></div>
       <div class="stat" id="stat"></div>
       <h2>Oyuncular</h2><p class="hint">Ölen oyuncuya dokunarak işaretle.</p>
       <div class="plist">${roles.map((r, i) => `<button class="p ${dead.has(i) ? 'dead' : ''}" data-act="kill" data-arg="${i}" style="--c:${ROLES[r].color}"><span class="pn">${i + 1}</span><span class="pe">${ROLES[r].emoji}</span><span>${ROLES[r].name}</span></button>`).join('')}</div>
       <h2>Gece sırası</h2><ol class="script">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
       <h2>Gündüz tartışma süresi</h2>${clockBlock(180)}
-      <button class="btn ghost wide" data-act="resetdead">↺ Ölüleri sıfırla</button>`, Object.assign({}, ck.acts, {
-      prev() { if (round > 1 && confirm('Önceki dağıtıma dönülsün mü?')) { round--; render(); } },
-      next() { if (confirm('Yeni oyun başlatılsın mı? Herkesin rolü değişir (oyuncular da Tur numarasını ilerletmeli).')) { round++; render(); } },
+      <button class="btn ghost wide" data-act="resetdead">↺ Ölüleri sıfırla</button>
+      <a class="btn wide" href="#/t/${c.code}" data-act="newdeal">🔁 Aynı ayarlarla yeni oyun (telefonu yeniden dolaştır)</a>`, Object.assign({}, ck.acts, {
+      newdeal(a, b, e) { e.preventDefault(); if (confirm('Yeni roller dağıtılsın mı?')) { setRound(c, round + 1); go('t/' + c.code); } },
       kill(a, b) { const i = +a; if (dead.has(i)) dead.delete(i); else dead.add(i); b.classList.toggle('dead', dead.has(i)); store.set(dk, [...dead]); paint(); },
       resetdead() { dead.clear(); store.set(dk, []); document.querySelectorAll('.p.dead').forEach(x => x.classList.remove('dead')); paint(); },
     }));
@@ -618,7 +540,7 @@ function splitTool() {
 }
 
 /* ---------- Yönlendirme ---------- */
-const ROUTES = { '': home, vk: vkSetup, imp: impSetup, tabu: () => tgSetup('tabu'), sinema: () => tgSetup('sinema'), takim: splitTool, o: roomRoute };
+const ROUTES = { '': () => home(), vk: vkSetup, imp: impSetup, tabu: () => tgSetup('tabu'), sinema: () => tgSetup('sinema'), takim: splitTool, t: tekRoute, r: c => roomPage(c) };
 function router() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   (ROUTES[parts[0]] || home)(...parts.slice(1));

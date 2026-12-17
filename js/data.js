@@ -1,9 +1,8 @@
 /* =========================================================
    Oyun Gecesi — oyun içerikleri
    Kelime eklemek için listelere yeni satır eklemeniz yeterli.
-   DİKKAT: İmposter listelerinin SIRASINI değiştirmek, o an
-   açık olan odalardaki kelimeleri değiştirir (oyun arasında
-   değil, oyun öncesinde düzenleyin).
+   Tek telefon modunda kelime seçimi liste sırasına bağlıdır;
+   listeleri oyun oynanırken değil, oyun öncesinde düzenleyin.
    ========================================================= */
 
 const GAME_GROUPS = [
@@ -12,19 +11,31 @@ const GAME_GROUPS = [
   ['birlikte', '🤝 Herkes birlikte'],
   ['arac', '🧰 Araçlar'],
 ];
+/* online: herkes kendi telefonunda (oda ile) · solo: tek telefon sayfası (#/solo) */
 const GAMES = [
-  { group: 'rol', id: 'vk', emoji: '🧛', name: 'Vampir Köylü', tag: 'Rol dağıtıcı + anlatıcı paneli', players: '6–20 kişi', color: '#e5484d' },
-  { group: 'rol', id: 'imp', emoji: '🕵️', name: 'İmposter', tag: 'Herkes aynı kelimeyi bilir… biri hariç', players: '3–20 kişi', color: '#a78bfa' },
-  { group: 'rol', id: 'gorev', emoji: '🗡️', name: 'Gizli Görev', tag: 'Ekip kur, görevi tamamla, haini bul', players: '5–10 kişi', color: '#f97316' },
-  { group: 'rol', id: 'sizinti', emoji: '🐀', name: 'Sızıntı', tag: 'Evet/hayır sorularıyla kelimeyi bul, sızıntıyı yakala', players: '4–12 kişi', color: '#14b8a6' },
-  { group: 'takim', id: 'tabu', emoji: '🚫', name: 'Yasaklı Kelime', tag: 'Yasaklı kelimeleri kullanmadan anlat', players: '4+ kişi · takımlı', color: '#f59e0b' },
-  { group: 'takim', id: 'sinema', emoji: '🎬', name: 'Sessiz Sinema', tag: 'Tek kelime etmeden anlat', players: '4+ kişi · takımlı', color: '#3e9bff' },
-  { group: 'takim', id: 'kavanoz', emoji: '🫙', name: 'Kavanoz', tag: 'Aynı kelimeler 3 turda: anlat, tek kelime, pandomim', players: '4+ kişi · takımlı', color: '#eab308' },
-  { group: 'takim', id: 'spektrum', emoji: '🎚️', name: 'Spektrum', tag: 'İki uç arasındaki gizli hedefi tek ipucuyla buldur', players: '4+ kişi · 2 takım', color: '#ec4899' },
-  { group: 'takim', id: 'sifre', emoji: '🧩', name: 'Şifre Ağı', tag: '25 kelime, 2 lider, tek kelimelik ipuçları', players: '4+ kişi · 2 takım', color: '#22c55e' },
-  { group: 'birlikte', id: 'ipucu', emoji: '💡', name: 'Eşsiz İpucu', tag: 'Herkes ipucu yazar, aynı olanlar silinir', players: '3–12 kişi · birlikte', color: '#38bdf8' },
-  { group: 'birlikte', id: 'sorular', emoji: '❓', name: 'Soru Kartları', tag: 'Kim daha olası? · Ortak akıl · Hiç yapmadım', players: '3+ kişi', color: '#c084fc' },
-  { group: 'arac', id: 'takim', emoji: '🎯', name: 'Takım Kur', tag: 'İsimleri rastgele takımlara böl', players: 'her oyun için', color: '#46a758' },
+  { group: 'rol', id: 'vk', emoji: '🧛', name: 'Vampir Köylü', tag: 'Gece avlan, gündüz oyla. Anlatıcı uygulama!', players: '4–20 kişi', color: '#e5484d', online: true, solo: 'vk',
+    desc: 'Aranızda gizli <b>vampirler</b> var. Her gece vampirler telefonlarından bir kurban seçer; doktor korur, gözcü araştırır. Sabah ölenler ve <b>mektupları</b> okunur. Gündüz tartışıp oylarsınız; en çok oyu alan savunma yapar, sonra köy son kararı verir.<br><br>Köylüler bütün vampirleri bulursa, vampirler de köylü sayısına ulaşırsa kazanır. Roller oyuncu sayısına göre otomatik dağıtılabilir ya da oylamayla seçilebilir.' },
+  { group: 'rol', id: 'imp', emoji: '🕵️', name: 'İmposter', tag: 'Herkes aynı kelimeyi bilir… biri hariç', players: '3–20 kişi', color: '#a78bfa', online: true, solo: 'imp',
+    desc: 'Herkes aynı gizli kelimeyi görür, <b>imposter</b> görmez. Sırayla kelimeyle ilgili <b>tek kelimelik</b> ipucu söylenir. Birkaç tur sonra telefondan oylanır. Yakalanan imposter kelimeyi bilirse yine puan alır.<br><br><b>Gizli Kelime</b> modunda imposter benzer ama farklı bir kelime alır ve imposter olduğunu bilmez!' },
+  { group: 'rol', id: 'gorev', emoji: '🗡️', name: 'Gizli Görev', tag: 'Ekip kur, görevi tamamla, haini bul', players: '5–10 kişi', color: '#f97316', online: true,
+    desc: 'Aranızda birbirini tanıyan <b>hainler</b> var. 5 görev yapılır: lider ekip seçer, herkes onaylar ya da reddeder, onaylanan ekip gizlice <b>✅ başarı</b> ya da <b>❌ sabotaj</b> oynar. Tek sabotaj görevi bozar.<br><br>3 başarılı görev sadıkları, 3 bozuk görev ya da üst üste 5 red hainleri kazandırır. Kimse elenmez, herkes sonuna kadar oynar.' },
+  { group: 'rol', id: 'sizinti', emoji: '🐀', name: 'Sızıntı', tag: 'Evet/hayır sorularıyla kelimeyi bul, sızıntıyı yakala', players: '4–12 kişi', color: '#14b8a6', online: true,
+    desc: 'Herkes <b>yöneticiye</b> evet/hayır soruları sorarak gizli kelimeyi süre bitmeden bulmaya çalışır. Ama aranızda kelimeyi baştan bilen bir <b>sızıntı</b> var! Bulunamazsa herkes kaybeder (sızıntı da), bulunursa sızıntıyı oylarsınız.' },
+  { group: 'takim', id: 'sifre', emoji: '🧩', name: 'Şifre Ağı', tag: '25 kelime, 2 lider, tek kelimelik ipuçları', players: '4+ kişi · 2 takım', color: '#22c55e', online: true,
+    desc: 'İki takım, her takımda bir <b>lider</b>. Herkes aynı 25 kelimeyi görür; hangi kelimenin hangi takıma ait olduğunu sadece liderler bilir. Lider <b>tek kelime + sayı</b> söyler ("Deniz, 2"), takımı kartları açar. Rakibin ya da tarafsız kart sırayı kaptırır, <b>💣 bomba</b> oyunu kaybettirir.' },
+  { group: 'takim', id: 'tabu', emoji: '🚫', name: 'Yasaklı Kelime', tag: 'Yasaklı kelimeleri kullanmadan anlat', players: '4+ kişi · takımlı', color: '#f59e0b', solo: 'tabu',
+    desc: 'Anlatıcı ekrandaki kelimeyi, altındaki <b>yasaklı kelimeleri</b> kullanmadan süre bitene kadar takımına anlatır. Karşı takım ekranı izler; yasaklı kelime söylenirse <b>Yasak</b> basar (−1).' },
+  { group: 'takim', id: 'sinema', emoji: '🎬', name: 'Sessiz Sinema', tag: 'Tek kelime etmeden anlat', players: '4+ kişi · takımlı', color: '#3e9bff', solo: 'sinema',
+    desc: 'Anlatıcı kelimeyi <b>hiç konuşmadan</b>, sadece hareketlerle anlatır. Filmler, meslekler, eylemler, hayvanlar ve deyimler var.' },
+  { group: 'takim', id: 'kavanoz', emoji: '🫙', name: 'Kavanoz', tag: 'Aynı kelimeler 3 turda: anlat, tek kelime, pandomim', players: '4+ kişi · takımlı', color: '#eab308', solo: 'kavanoz',
+    desc: 'Aynı kelime havuzu 3 turda oynanır: önce <b>serbest anlatım</b>, sonra <b>tek kelime</b>, en son <b>pandomim</b>. İlk turda öğrendikleriniz sonraki turlarda işe yarar. İsterseniz herkes gizlice kendi kelimelerini de ekler.' },
+  { group: 'takim', id: 'spektrum', emoji: '🎚️', name: 'Spektrum', tag: 'İki uç arasındaki gizli hedefi tek ipucuyla buldur', players: '4+ kişi · 2 takım', color: '#ec4899', solo: 'spektrum',
+    desc: 'İpucu veren kişi iki uç arasında (ör. <b>Soğuk ↔ Sıcak</b>) gizli bir hedef görür ve tek bir ipucu söyler. Takımı ibreyi tahmin eder; hedefe ne kadar yakınsa o kadar puan.' },
+  { group: 'birlikte', id: 'ipucu', emoji: '💡', name: 'Eşsiz İpucu', tag: 'Herkes ipucu yazar, aynı olanlar silinir', players: '3–12 kişi · birlikte', color: '#38bdf8', solo: 'ipucu',
+    desc: 'Herkes birlikte oynar. Tahminci dışındaki herkes kağıda <b>tek kelimelik</b> ipucu yazar; aynı ipuçları silinir, kalanlarla tahminci kelimeyi bulmaya çalışır.' },
+  { group: 'birlikte', id: 'sorular', emoji: '❓', name: 'Soru Kartları', tag: 'Kim daha olası? · Ortak akıl · Hiç yapmadım', players: '3+ kişi', color: '#c084fc', solo: 'sorular',
+    desc: 'Sohbet başlatan soru desteleri: <b>Kim Daha Olası?</b>, <b>Ortak Akıl</b> (herkes aynı cevabı vermeye çalışır) ve <b>Hiç Yapmadım</b>.' },
+  { group: 'arac', id: 'takim', emoji: '🎯', name: 'Takım Kur', tag: 'İsimleri rastgele takımlara böl', players: 'her oyun için', color: '#46a758', solo: 'takim', desc: '' },
 ];
 
 /* ---------- Vampir Köylü rolleri ---------- */
@@ -44,7 +55,9 @@ const ROLES = {
   deli: { id: 'deli', emoji: '🤪', name: 'Deli', team: 'Tek başına', color: '#facc15', short: 'Asılırsa tek başına kazanır',
     desc: 'Amacın gündüz oylamasında asılmak! Asılırsan oyunu tek başına kazanırsın. Şüpheli davran ama çok belli etme.' },
 };
-const SPECIALS = ['doktor', 'gozcu', 'avci', 'cadi', 'deli']; // sıra değişmemeli (oda kodu buna göre)
+ROLES.muhtar = { id: 'muhtar', emoji: '🎖️', name: 'Muhtar', team: 'Köylüler', color: '#14b8a6', short: 'Açıklanınca oyu 2 sayılır',
+  desc: 'Köyün muhtarısın. Gündüz istediğin an kendini açıklayabilirsin: o andan sonra oyun 2 sayılır ama vampirler de seni hedef alır. Doğru zamanı seç!' };
+const SPECIALS = ['doktor', 'gozcu', 'avci', 'cadi', 'deli']; // tek telefon modu bu sırayı kullanır, değiştirmeyin
 
 /* ---------- İmposter kategorileri ---------- */
 const IMP_CATS = [
