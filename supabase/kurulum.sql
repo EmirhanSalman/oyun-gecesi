@@ -14,6 +14,10 @@ create table if not exists public.players (
   primary key (room, id)
 );
 
+-- Data API erişimi ("otomatik erişim ver" kapalı olsa da çalışsın diye)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.rooms, public.players to anon, authenticated;
+
 -- Arkadaş grubu için açık erişim (giriş yok, oda kodu yeterli)
 alter table public.rooms enable row level security;
 alter table public.players enable row level security;
