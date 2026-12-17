@@ -289,3 +289,7 @@ details.rules p { margin: 8px 0 0; }
 .spin { animation: spin 1.5s linear infinite; display: inline-block; } @keyframes spin { to { transform: rotate(360deg); } }
 .teams { margin-top: 6px; }
 .kc { font: inherit; font-weight: 700; font-size: clamp(10px, 3vw, 14px); }
+
+/* Bilinen oyun adı etiketi */
+.aka { display: block; font-style: normal; font-size: .72rem; font-weight: 600; color: var(--c, #a78bfa); opacity: .9; margin: 2px 0 4px; letter-spacing: .01em; }
+.minfo .aka { font-size: .85rem; margin: -4px 0 8px; }

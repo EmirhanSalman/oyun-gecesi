@@ -10,6 +10,7 @@ let RM = null;     // aktif oda
 let FLIP = false;  // rol kartı açık mı (ekran yenilenince kapanmasın)
 
 /* Ad: yerel modda her sekme ayrı oyuncu olduğu için sekmeye özel saklanır */
+const akaTag = g => (g.aka ? `<i class="aka">${g.aka} tarzı</i>` : '');
 const getName = () => (PER_TAB ? sessionStorage.getItem('og:name') || '' : store.get('name', ''));
 const setName = n => (PER_TAB ? sessionStorage.setItem('og:name', n) : store.set('name', n));
 const pname = id => (RM && RM.pmap[id] ? RM.pmap[id].name : '?');
@@ -53,7 +54,7 @@ function home() {
   </div>
   ${NET_MODE === 'local' ? '<p class="hint center">⚠️ Yerel mod: odalar sadece bu tarayıcının sekmeleri arasında çalışır.</p>' : ''}
   <h2>Odasız oyna <small>(tek telefon)</small></h2>
-  <div class="grid">${GAMES.filter(g => g.solo).map(g => `<a class="game" href="#/${g.solo}" style="--c:${g.color}"><span class="ge">${g.emoji}</span><b>${g.name}</b><small>${g.tag}</small><em>${g.players}</em></a>`).join('')}</div>
+  <div class="grid">${GAMES.filter(g => g.solo).map(g => `<a class="game" href="#/${g.solo}" style="--c:${g.color}"><span class="ge">${g.emoji}</span><b>${g.name}</b>${akaTag(g)}<small>${g.tag}</small><em>${g.players}</em></a>`).join('')}</div>
   <footer class="foot">Ücretsiz, reklamsız, sadece arkadaşlar arası. Kod: <a href="https://github.com/EmirhanSalman/oyun-gecesi">GitHub</a></footer>`, {
     async create(a, b) {
       if (!saveName()) return;
@@ -264,7 +265,7 @@ function lobbyView(R) {
   const card = g => {
     const vs = votes[g.id] || [];
     return `<div class="game ${mine.gv === g.id ? 'voted' : ''}" data-act="info" data-arg="${g.id}" style="--c:${g.color}">
-      <span class="ge">${g.emoji}</span><b>${g.name}</b><small>${g.tag}</small><em>${g.players}${g.online ? '' : ' · tek telefon'}</em>
+      <span class="ge">${g.emoji}</span><b>${g.name}</b>${akaTag(g)}<small>${g.tag}</small><em>${g.players}${g.online ? '' : ' · tek telefon'}</em>
       ${vs.length ? `<div class="vwho">${vs.map(id => esc(pname(id).slice(0, 10))).join(', ')}</div>` : ''}
       <button class="vote" data-act="gvote" data-arg="${g.id}">${mine.gv === g.id ? '✓ ' : ''}Oy ver${vs.length ? ` · ${vs.length}` : ''}</button></div>`;
   };
@@ -313,7 +314,7 @@ function kickDialog(R) {
 }
 function gameInfo(R, id) {
   const g = gameById(id), host = R.isHost();
-  modal(`<div class="minfo" style="--c:${g.color}"><div class="big">${g.emoji}</div><h3>${g.name}</h3><div class="team">${g.players} · ${g.online ? 'herkes kendi telefonunda' : 'tek telefonla oynanır'}</div>
+  modal(`<div class="minfo" style="--c:${g.color}"><div class="big">${g.emoji}</div><h3>${g.name}</h3>${akaTag(g)}<div class="team">${g.players} · ${g.online ? 'herkes kendi telefonunda' : 'tek telefonla oynanır'}</div>
     <div class="rules">${g.desc}</div>
     <div class="row2"><button class="btn ghost" data-m="vote">${(R.mine || {}).gv === id ? '✓ Oy verdin' : '👍 Oy ver'}</button>${host ? '<button class="btn" data-m="pick">▶ Bu oyunu seç</button>' : '<button class="btn ghost" data-m="x">Kapat</button>'}</div></div>`, (b, close) => {
     if (b.dataset.m === 'vote') { R.setMine({ gv: id }); close(); }
@@ -341,7 +342,7 @@ function setupView(R) {
   const st = mod.setup(ctx);
   const iamReady = ready(R.me);
   return {
-    html: `<div class="gtitle" style="--c:${g.color}"><span>${g.emoji}</span><div><b>${g.name}</b><small>${g.players}</small></div>${host ? '<button class="btn ghost sm" data-act="lobby">↩ Lobi</button>' : ''}</div>
+    html: `<div class="gtitle" style="--c:${g.color}"><span>${g.emoji}</span><div><b>${g.name}</b>${akaTag(g)}<small>${g.players}</small></div>${host ? '<button class="btn ghost sm" data-act="lobby">↩ Lobi</button>' : ''}</div>
       <details class="rules"><summary>Nasıl oynanır?</summary>${g.desc}</details>
       ${st.html}
       <h2>Hazır olanlar · ${nReady}/${R.players.length}</h2>
