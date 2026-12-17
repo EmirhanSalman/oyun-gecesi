@@ -433,7 +433,7 @@ function vkNewsView(ctx) {
     n.items.forEach(x => {
       const R = ROLES[x.r];
       const show = cfg.reveal || g.phase === 'over';
-      html += `<div class="news dead" style="--c:${show ? R.color : '#666'}"><div class="nh">💀 <b>${nm(x.id)}</b> ${show ? `<span class="rtag">${R.emoji} ${R.name}</span>` : '<span class="rtag">rolü gizli</span>'}</div>
+      html += `<div class="news dead" style="--c:${show ? R.color : '#666'}"><div class="nh">${av(x.id, 'lg dead')} <b>${nm(x.id)}</b> ${show ? `<span class="rtag">${R.emoji} ${R.name}</span>` : '<span class="rtag">rolü gizli</span>'}</div>
         <small>${VK_CAUSE[x.c]}</small>
         <div class="letter">${x.w ? `✉️ <i>Mektubu:</i><br>${esc(x.w).replace(/\n/g, '<br>')}` : '<i>Mektup bırakmadı.</i>'}</div></div>`;
     });
@@ -442,7 +442,7 @@ function vkNewsView(ctx) {
   }
   if (g.phase === 'news' && g.roles[ctx.me] === 'gozcu' && g.alive[ctx.me]) html += vkSeerNotes(ctx);
   if (g.phase === 'over') {
-    html += `<h2>Roller</h2><div class="plist">${g.order.map(id => { const R = ROLES[g.roles[id]]; return `<div class="p ${g.alive[id] ? '' : 'dead'}" style="--c:${R.color}"><span class="pe">${R.emoji}</span><span>${nm(id)}<br><small>${R.name}</small></span></div>`; }).join('')}</div>`;
+    html += `<h2>Roller</h2><div class="plist">${g.order.map(id => { const R = ROLES[g.roles[id]]; return `<div class="p ${g.alive[id] ? '' : 'dead'}" style="--c:${R.color}"><span class="pe">${av(id, 'lg')}<i class="rb">${R.emoji}</i></span><span>${nm(id)}<br><small>${R.name}</small></span></div>`; }).join('')}</div>`;
   }
   return html;
 }
@@ -452,7 +452,7 @@ function vkPlayers(ctx, narr) {
   return `<h2>Köy · ${vkAlive(g).length} hayatta</h2><div class="plist">${g.order.map(id => {
     const R = ROLES[g.roles[id]];
     const show = narr || vkShowRole(g, id, cfg); // kendi rolün bile listede görünmez: yandaki ekrana bakmasın
-    return `<div class="p ${g.alive[id] ? '' : 'dead'}" style="--c:${show ? R.color : 'var(--line)'}"><span class="pe">${show ? R.emoji : g.alive[id] ? '🙂' : '💀'}</span><span>${nm(id)}${g.mayor === id ? ' 🎖️' : ''}${id === ctx.me ? ' <small>(sen)</small>' : ''}${!g.alive[id] && !show ? '<br><small>rolü gizli</small>' : show ? `<br><small>${R.name}</small>` : ''}${id !== ctx.me && g.alive[id] && myTag(id) ? `<br>${tagPill(myTag(id))}` : ''}</span></div>`;
+    return `<div class="p ${g.alive[id] ? '' : 'dead'}" style="--c:${show ? R.color : 'var(--line)'}"><span class="pe">${av(id, 'lg')}${show ? `<i class="rb">${R.emoji}</i>` : ''}${g.alive[id] ? '' : '<i class="db">💀</i>'}</span><span>${nm(id)}${g.mayor === id ? ' 🎖️' : ''}${id === ctx.me ? ' <small>(sen)</small>' : ''}${!g.alive[id] && !show ? '<br><small>rolü gizli</small>' : show ? `<br><small>${R.name}</small>` : ''}${id !== ctx.me && g.alive[id] && myTag(id) ? `<br>${tagPill(myTag(id))}` : ''}</span></div>`;
   }).join('')}</div>`;
 }
 function vkLog(ctx) {

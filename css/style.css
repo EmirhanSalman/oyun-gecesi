@@ -308,3 +308,27 @@ header .codechip { padding: 7px 10px; font-size: 13px; flex-shrink: 0; }
 .plist .p { min-width: 0; }
 .plist .p > span:not(.pe) { min-width: 0; overflow-wrap: anywhere; }
 .plist .p .tagp { margin-top: 3px; font-size: 10.5px; padding: 1px 6px; }
+
+/* Avatarlar */
+.av { display: inline-flex; width: 26px; height: 26px; flex-shrink: 0; vertical-align: middle; margin-right: 6px; border-radius: 50%; }
+.av .avsvg, .avbtn .avsvg, .avopt .avsvg { width: 100%; height: 100%; display: block; }
+.av.lg { width: 38px; height: 38px; margin-right: 0; }
+.av.dead, .p.dead .av { filter: grayscale(1) brightness(.75); }
+.pchip { display: inline-flex; align-items: center; padding: 4px 12px 4px 4px; }
+.pchip .av { width: 28px; height: 28px; }
+.pn2 { display: inline-flex; align-items: center; min-width: 0; }
+.p .pe { position: relative; display: inline-flex; font-size: 20px; }
+.p .pe .rb, .p .pe .db { position: absolute; font-style: normal; font-size: 14px; line-height: 1; filter: drop-shadow(0 1px 1px #000a); }
+.p .pe .rb { right: -5px; bottom: -4px; }
+.p .pe .db { left: -5px; top: -4px; }
+.namerow { display: flex; gap: 10px; align-items: center; }
+.namerow input { flex: 1; min-width: 0; }
+.avbtn { position: relative; width: 54px; height: 54px; flex-shrink: 0; padding: 0; border-radius: 50%; background: none; border: 2px solid var(--ac2, #8b5cf6); }
+.avbtn i { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 12px; background: var(--bg2); border-radius: 50%; padding: 2px; }
+.avgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; max-height: 55vh; overflow: auto; }
+.avopt { display: flex; flex-direction: column; align-items: center; gap: 3px; background: var(--bg2); border: 2px solid transparent; border-radius: 14px; padding: 6px 2px; }
+.avopt .avsvg { width: 56px; height: 56px; }
+.avopt small { font-size: 10.5px; line-height: 1.15; color: var(--mu); text-align: center; }
+.avopt.on { border-color: var(--ac2, #8b5cf6); }
+.avopt.taken { opacity: .35; }
+.news .nh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

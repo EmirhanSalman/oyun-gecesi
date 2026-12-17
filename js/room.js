@@ -15,6 +15,31 @@ const getName = () => (PER_TAB ? sessionStorage.getItem('og:name') || '' : store
 const setName = n => (PER_TAB ? sessionStorage.setItem('og:name', n) : store.set('name', n));
 const pname = id => (RM && RM.pmap[id] ? RM.pmap[id].name : '?');
 const nm = id => esc(pname(id));
+/* ---------- Avatarlar ---------- */
+const getAv = () => { const S = PER_TAB ? sessionStorage : localStorage; let v = parseInt(S.getItem('og:av'), 10); if (!(v >= 0 && v < AVATARS.length)) { v = Math.floor(Math.random() * AVATARS.length); S.setItem('og:av', v); } return v; };
+const setAv = v => (PER_TAB ? sessionStorage : localStorage).setItem('og:av', v);
+const hashIdx = id => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATARS.length;
+// Herkes kendi seçtiğini görür; iki kişi aynısını seçtiyse sonra gelen bir sonraki boş avatarı alır (her telefonda aynı sonuç)
+function assignAvatars(players) {
+  const used = new Set(), map = {};
+  players.forEach(p => {
+    let v = (p.data && p.data.av != null) ? +p.data.av : hashIdx(p.id);
+    for (let k = 0; k < AVATARS.length && used.has(v % AVATARS.length); k++) v++;
+    v %= AVATARS.length; used.add(v); map[p.id] = v;
+  });
+  return map;
+}
+const avIdx = id => (RM && RM.avs && RM.avs[id] != null ? RM.avs[id] : hashIdx(id));
+const av = (id, cls = '') => `<span class="av ${cls}">${avatarSvg(avIdx(id))}</span>`;
+const nmA = id => `${av(id)}${nm(id)}`;
+function avatarPicker(cur, taken, onPick) {
+  modal(`<h3>🎭 Avatarını seç</h3><p class="hint">Köyün sakinlerinden birini seç. Soluk olanları odada başkası kullanıyor.</p>
+    <div class="avgrid">${AVATARS.map((a, i) => `<button class="avopt ${i === cur ? 'on' : ''} ${taken[i] ? 'taken' : ''}" data-m="av" data-i="${i}">${avatarSvg(i)}<small>${taken[i] ? esc(taken[i]) : a.n}</small></button>`).join('')}</div>
+    <button class="btn ghost wide" data-m="x">Kapat</button>`, (b, close) => {
+    if (b.dataset.m === 'x') return close();
+    if (b.dataset.m === 'av') { const i = +b.dataset.i; if (taken[i]) return toast(taken[i] + ' bunu kullanıyor'); setAv(i); close(); onPick(i); }
+  });
+}
 const gameById = id => GAMES.find(g => g.id === id);
 const clone = o => JSON.parse(JSON.stringify(o));
 function say(text) { // yönetici telefonundan sesli anlatım
@@ -45,8 +70,9 @@ function home() {
   view(`
   <header class="hero"><div class="logo">🎲</div><h1>Oyun Gecesi</h1><p>Arkadaş toplantıları için parti oyunları</p></header>
   <div class="panel pad">
-    <label class="lbl" for="nm">Adın</label>
-    <input id="nm" maxlength="16" placeholder="ör. Emirhan" value="${esc(name)}" autocomplete="nickname">
+    <label class="lbl" for="nm">Adın ve avatarın</label>
+    <div class="namerow"><button class="avbtn" data-act="avatar" aria-label="Avatarı değiştir">${avatarSvg(getAv())}<i>✏️</i></button>
+    <input id="nm" maxlength="16" placeholder="ör. Emirhan" value="${esc(name)}" autocomplete="nickname"></div>
     <button class="btn big wide" data-act="create">🏠 Oda kur</button>
     <div class="or">ya da</div>
     <div class="join"><input id="code" maxlength="4" placeholder="KOD" value="${esc(pend)}" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-act="join">Odaya katıl</button></div>
@@ -76,6 +102,7 @@ function home() {
       go('r/' + code);
     },
     last() { if (saveName()) go('r/' + last); },
+    avatar(a, b) { avatarPicker(getAv(), {}, i => { b.innerHTML = avatarSvg(i) + '<i>✏️</i>'; }); },
   });
   $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') acts.join(); });
   $('#code').addEventListener('input', e => { e.target.value = cleanCode(e.target.value); });
@@ -111,8 +138,10 @@ function openRoom(code) {
     R.pmap = {}; R.players.forEach(p => { R.pmap[p.id] = p; });
     if (R.pmap[me] && R.mine) R.pmap[me] = Object.assign({}, R.pmap[me], { data: R.mine, name: getName() });
     R.online = R.conn.online(); R.online.add(me);
+    R.avs = assignAvatars(R.players);
     if (room && !mineRow && !R.joining) {
       R.joining = true; R.mine = R.mine || {};
+      if (R.mine.av == null) R.mine.av = getAv();
       R.conn.upsertMe(getName(), R.mine).then(() => { R.joining = false; });
     }
     R.changed();
@@ -120,6 +149,8 @@ function openRoom(code) {
   R.setMine = patch => {
     R.mine = Object.assign(R.mine || {}, patch);
     if (R.pmap[me]) R.pmap[me] = Object.assign({}, R.pmap[me], { data: R.mine });
+    R.players = R.players.map(p => R.pmap[p.id] || p);
+    R.avs = assignAvatars(R.players);
     R.changed();
     return R.conn.upsertMe(getName(), R.mine);
   };
@@ -251,7 +282,7 @@ function playerChips(R, opts = {}) {
   return `<div class="pchips">${R.players.map(p => {
     const on = R.online.has(p.id);
     const badge = opts.badge ? opts.badge(p) : '';
-    return `<span class="pchip ${p.id === R.me ? 'me' : ''} ${on ? '' : 'off'}">${p.id === S.host ? '👑 ' : ''}${esc(p.name)}${badge}</span>`;
+    return `<span class="pchip ${p.id === R.me ? 'me' : ''} ${on ? '' : 'off'}">${av(p.id)}${p.id === S.host ? '👑 ' : ''}${esc(p.name)}${badge}</span>`;
   }).join('')}</div>`;
 }
 
@@ -274,7 +305,7 @@ function lobbyView(R) {
   const teams = S.teams ? `<div class="teams">${S.teams.map((t, i) => `<div class="teamcard" style="--c:${TEAMCOLORS[i]}"><b>Takım ${i + 1}</b><ul>${t.map(id => `<li>${nm(id)}</li>`).join('')}</ul></div>`).join('')}</div>` : '';
   return {
     html: `<div class="lobbyhead"><div><small>Oda kodu</small><div class="code">${R.code}</div></div>
-        <div class="row2 tight"><button class="btn ghost" data-act="share">🔗 Davet et</button><button class="btn ghost" data-act="rename">✏️ Adım</button></div></div>
+        <div class="row2 tight"><button class="btn ghost" data-act="share">🔗 Davet et</button><button class="btn ghost" data-act="rename">✏️ Adım</button><button class="btn ghost" data-act="avatar">🎭 Avatarım</button></div></div>
       <h2>Odadakiler · ${R.players.length}</h2>${playerChips(R)}
       ${host ? `<div class="row2 tight"><button class="btn ghost" data-act="teams">🎯 Takımlara böl</button><button class="btn ghost" data-act="kick">🚪 Birini çıkar</button></div>` : ''}
       ${teams}
@@ -299,6 +330,10 @@ function lobbyView(R) {
         R.update(s => { s.teams = t; return s; });
       },
       kick() { kickDialog(R); },
+      avatar() {
+        const taken = {}; R.players.forEach(p => { if (p.id !== R.me) taken[avIdx(p.id)] = p.name; });
+        avatarPicker(avIdx(R.me), taken, i => R.setMine({ av: i }));
+      },
     },
   };
 }
@@ -306,7 +341,7 @@ function kickDialog(R) {
   const others = R.players.filter(p => p.id !== R.me);
   if (!others.length) return toast('Odada başka kimse yok');
   modal(`<h3>Kimi çıkaralım?</h3><p class="hint">Gelemeyen ya da telefonu kapanan birini listeden çıkar. Telefonu tekrar açılırsa odaya kendiliğinden geri döner.</p>
-    ${others.map(p => `<button class="btn ghost wide" data-m="k" data-id="${p.id}">${esc(p.name)}${R.online.has(p.id) ? '' : ' · çevrimdışı'}</button>`).join('')}`, (b, close) => {
+    ${others.map(p => `<button class="btn ghost wide" data-m="k" data-id="${p.id}">${av(p.id)}${esc(p.name)}${R.online.has(p.id) ? '' : ' · çevrimdışı'}</button>`).join('')}`, (b, close) => {
     if (b.dataset.m !== 'k') return;
     const id = b.dataset.id; close();
     R.conn.removePlayer(id);
@@ -443,7 +478,7 @@ function openNotebook(R) {
   const m = modal(`<h3>📝 Defterim</h3>
     ${extra ? extra.html : ''}
     <div class="nbsec"><b>🕵️ Şüphelerim</b><small>Sadece sen görürsün. İsme dokundukça değişir.</small></div>
-    <div class="tagl">${list.map(p => `<button class="tagrow" data-m="tag" data-id="${p.id}"><span>${esc(p.name)}</span>${tagPill(normTag(tags[p.id])) || '<i class="tagnone">işaretle</i>'}</button>`).join('')}</div>
+    <div class="tagl">${list.map(p => `<button class="tagrow" data-m="tag" data-id="${p.id}"><span class="pn2">${av(p.id)}${esc(p.name)}</span>${tagPill(normTag(tags[p.id])) || '<i class="tagnone">işaretle</i>'}</button>`).join('')}</div>
     <div class="nbsec"><b>🔒 Gizli notlarım</b><small>Sadece bu telefonda saklanır, kimse okuyamaz.</small></div>
     <textarea id="notes" rows="5" placeholder="Gece 1: Ali çok sessizdi…">${esc(store.get(key, ''))}</textarea>
     <button class="btn wide" data-m="x">Kapat</button>`, (b, close) => {
@@ -467,6 +502,6 @@ function pickList(ids, opts) {
   return `<div class="picks">${ids.map(id => {
     const dis = opts.disabled && opts.disabled(id);
     return `<button class="pick ${opts.sel === id ? 'on' : ''}" ${dis ? 'disabled' : ''} data-act="${opts.act}" data-arg="${id}">
-      <span>${nm(id)}${id === RM.me ? ' <small>(sen)</small>' : ''}</span>${opts.note ? `<small class="pnote">${opts.note(id)}</small>` : ''}</button>`;
+      <span class="pn2">${nmA(id)}${id === RM.me ? ' <small>(sen)</small>' : ''}</span>${opts.note ? `<small class="pnote">${opts.note(id)}</small>` : ''}</button>`;
   }).join('')}${(opts.extra || []).map(x => `<button class="pick alt ${opts.sel === x.id ? 'on' : ''}" data-act="${opts.act}" data-arg="${x.id}"><span>${x.label}</span></button>`).join('')}</div>`;
 }

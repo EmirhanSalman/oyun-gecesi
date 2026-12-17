@@ -11,7 +11,7 @@ const ctx = { console, crypto: require('crypto').webcrypto, localStorage: storag
   window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} }, location: { hash: '', search: '?yerel', href: 'http://x/' }, navigator: {},
   setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {} };
 vm.createContext(ctx);
-const FILES = ['js/config.js', 'js/data.js', 'js/kelimeler-ek.js', 'js/app.js', 'js/net.js', 'js/room.js', 'js/online/vk.js', 'js/online/imp.js', 'js/online/sizinti.js', 'js/online/gorev.js', 'js/online/sifre.js',
+const FILES = ['js/config.js', 'js/data.js', 'js/kelimeler-ek.js', 'js/app.js', 'js/net.js', 'js/avatars.js', 'js/room.js', 'js/online/vk.js', 'js/online/imp.js', 'js/online/sizinti.js', 'js/online/gorev.js', 'js/online/sifre.js',
   'js/games/spektrum.js', 'js/games/kavanoz.js', 'js/games/ipucu.js', 'js/games/sorular.js'];
 for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8').replace(/window\.OG_CONFIG/g, 'globalThis.OG_CONFIG'), ctx, { filename: f });
 let fail = 0, pass = 0;
