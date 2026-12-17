@@ -17,10 +17,12 @@ const NET_MODE = (() => {
   const c = window.OG_CONFIG || {};
   return c.supabaseUrl && c.supabaseKey ? 'supabase' : 'local';
 })();
+// Her sekme ayrı oyuncu: yerel modda ya da ?sekme ile (tek bilgisayarda deneme için)
+const PER_TAB = NET_MODE === 'local' || new URLSearchParams(location.search).has('sekme');
 
 /* Oyuncu kimliği: telefonda kalıcı. Yerel modda her sekme ayrı oyuncu olsun diye sekmeye özel. */
 function myId() {
-  const S = NET_MODE === 'local' ? sessionStorage : localStorage;
+  const S = PER_TAB ? sessionStorage : localStorage;
   let id = S.getItem('og:pid');
   if (!id) { id = 'p' + [...crypto.getRandomValues(new Uint32Array(2))].map(x => x.toString(36)).join(''); S.setItem('og:pid', id); }
   return id;
@@ -144,6 +146,8 @@ const SupaNet = {
       async upsertMe(name, data) {
         const { error } = await sb.from('players').upsert({ room: code, id: me, name, data });
         if (error) { toast('Kaydedilemedi: ' + error.message); return false; }
+        // Canlı kanal henüz bağlanmamış olabilir: kendi kaydımızı hemen yansıt
+        pl[me] = { id: me, name, data: data || {}, t: (pl[me] && pl[me].t) || Date.now() }; emit();
         return true;
       },
       async removePlayer(id) { await sb.from('players').delete().eq('room', code).eq('id', id); pull(); },

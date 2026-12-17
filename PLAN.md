@@ -25,7 +25,7 @@ Ek olarak her oyunda **tek telefon modu** var (telefon elden ele dolaşır).
 | Hosting | GitHub Pages, Cloudflare Pages veya Netlify (statik site) |
 | Domain | `xxx.github.io`, `xxx.pages.dev`, `xxx.netlify.app` (ücretsiz alt alan adı) |
 | Veritabanı | Gerek yok (oda kodu her şeyi taşır, skorlar telefonda `localStorage`'da) |
-| İleride gerçek zamanlı oyun gerekirse | Firebase Realtime DB (Spark planı) veya Supabase ücretsiz katman |
+| Canlı odalar | Supabase ücretsiz plan (`rooms`, `players` tabloları + Realtime). Kurulum: `supabase/kurulum.sql`, bağlantı: `js/config.js` |
 
 Teknoloji: düz HTML + CSS + JavaScript. Derleme yok, kütüphane yok → herkes düzenleyebilir.
 
@@ -141,3 +141,13 @@ test/           → mantık testleri (node test/mantik.test.js)
 ```
 Yeni oyun eklemek: `js/games/` altına dosya açın, `ROUTES.oyunadi = ...` ile sayfayı kaydedin,
 gerekirse `GAMEDEF.X = {...}` ile oda kodlu dağıtımı tanımlayın, `index.html`'e script ekleyin, `GAMES` listesine kartını koyun.
+
+
+## Canlı oda sistemi (Supabase)
+- Ana sayfa: **Oda kur** / **Odaya katıl** (4 harflik kod ya da link).
+- Lobi: oyun kartlarında **Oy ver**; karta dokununca kısa anlatım. Yönetici en çok oyu alan oyunu açar.
+- Kurulum ekranı: ayarlar (Vampir Köylü'de roller otomatik / oylama / elle), herkes **Hazırım** deyince oyun başlar.
+- Yönetici telefonu oyunu yürütür (`rooms.state`); oyuncular kendi satırlarına (`players.data`) niyet yazar.
+- Yönetici 15 sn'den uzun koparsa başka biri yöneticiliği devralabilir.
+- Ücretsiz proje 7 gün kullanılmazsa uyur: Supabase panelinden **Restore** ile açılır.
+- Tek bilgisayarda deneme: `?yerel` (sunucusuz, sekmeler arası) ya da `?sekme` (Supabase, her sekme ayrı oyuncu).

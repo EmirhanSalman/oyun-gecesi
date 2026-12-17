@@ -10,8 +10,8 @@ let RM = null;     // aktif oda
 let FLIP = false;  // rol kartı açık mı (ekran yenilenince kapanmasın)
 
 /* Ad: yerel modda her sekme ayrı oyuncu olduğu için sekmeye özel saklanır */
-const getName = () => (NET_MODE === 'local' ? sessionStorage.getItem('og:name') || '' : store.get('name', ''));
-const setName = n => (NET_MODE === 'local' ? sessionStorage.setItem('og:name', n) : store.set('name', n));
+const getName = () => (PER_TAB ? sessionStorage.getItem('og:name') || '' : store.get('name', ''));
+const setName = n => (PER_TAB ? sessionStorage.setItem('og:name', n) : store.set('name', n));
 const pname = id => (RM && RM.pmap[id] ? RM.pmap[id].name : '?');
 const nm = id => esc(pname(id));
 const gameById = id => GAMES.find(g => g.id === id);
