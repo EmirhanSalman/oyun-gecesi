@@ -239,6 +239,7 @@ function vkCardHtml(ctx) {
 }
 
 ONLINE.vk = {
+  notebook: ctx => vkNotebook(ctx),
   defaults: () => ({ mode: 'auto', v: 2, sp: ['doktor', 'gozcu', 'avci'], nt: 60, dt: 180, reveal: true, trial: true, narr: false, voice: true }),
   nPlayers: ctx => ctx.players.length - (ctx.cfg.narr ? 1 : 0),
   check(ctx) {
@@ -306,12 +307,11 @@ function vkView(ctx) {
     : g.phase === 'over' ? '🏁 Oyun bitti'
     : isNight ? `🌙 Gece ${g.day}` : `☀️ Gün ${g.day}`;
   const top = `<div class="vkbar ${isNight ? 'night' : ''}"><b>${banner}</b>${countdown(g.dl)}
-    <span>${inGame && g.phase !== 'over' ? `<button class="chip" data-act="myrole">🎭 Rolüm</button>` : ''}${alive && g.phase !== 'over' ? `<button class="chip" data-act="will">✉️ Mektup</button>` : ''}</span></div>`;
+    <span>${inGame && g.phase !== 'over' ? `<button class="chip" data-act="myrole">🎭 Rolüm</button>` : ''}</span></div>`;
   const acts = {
     myrole: () => modal(vkCardHtml(ctx) + '<button class="btn wide" data-m="x">Kapat</button>', (b, c) => c()),
-    will: () => vkWillDialog(ctx),
     pick: t => ctx.send({ t }),
-    tag(id) { const t = myTag(id) === '🤔' ? '' : '🤔'; setTag(id, t); R.lastHtml = ''; R.render(); },
+    tag(id) { setTag(id, nextTag(myTag(id))); R.lastHtml = ''; R.render(); },
     next: () => ctx.update(gg => {
       if (gg.phase !== 'news') return false;
       if (gg.news.next === 'day') vkPhase(gg, 'day', cfg.dt, Date.now()); else vkNight(gg, cfg, Date.now());
@@ -328,7 +328,7 @@ function vkView(ctx) {
     body = inGame ? `<div class="flip ${FLIP ? 'open' : ''}" data-act="flip"><div class="inner"><div class="face back"><div class="big">👆</div><b>Rolünü görmek için dokun</b><small>Etrafındakiler bakmasın · tekrar dokununca kapanır</small></div>
       <div class="face front" style="--c:${ROLES[role].color}">${vkCardHtml(ctx).replace(/^<div class="card"[^>]*>|<\/div>$/g, '')}</div></div></div>
       <button class="btn big wide ${A.ok ? 'green' : ''}" data-act="ok">${A.ok ? '✅ Hazırsın, diğerleri bekleniyor' : 'Rolümü gördüm ✓'}</button>
-      <p class="hint center">✉️ Mektup: öldüğünde herkese okunacak son sözlerin. İstediğin zaman yazabilirsin.</p>` : '';
+      <p class="hint center">Üstteki <b>📝 Defter</b>'de son mektubunu yazabilirsin: öldüğünde herkese okunur.</p>` : '';
     body += `<p class="hint center">${g.order.filter(id => ctx.act(id)).length}/${g.order.length} kişi hazır</p>`;
     acts.ok = () => ctx.send({ ok: 1 });
   } else if (g.phase === 'night') {
@@ -411,8 +411,8 @@ function vkNightView(ctx, alive, role, A) {
 function vkDummy(ctx, alive, msg) {
   const g = ctx.g, al = vkAlive(g);
   if (!alive) return `<div class="pass"><div class="big">🌙</div><h2>Gece</h2><p>Köy uyuyor…</p></div>`;
-  return `<div class="act"><h3>🌙 Gece</h3><p>${msg ? msg + ' ' : ''}Herkes telefonuna bakıyor, kimse başkasının ekranına bakmasın. Bu arada şüphelendiğin kişileri işaretle (sadece senin not defterine gider).</p>
-    ${pickList(al.filter(id => id !== ctx.me), { act: 'tag', note: id => myTag(id) })}</div>`;
+  return `<div class="act"><h3>🌙 Gece</h3><p>${msg ? msg + ' ' : ''}Herkes telefonuna bakıyor, kimse başkasının ekranına bakmasın. Bu arada şüphelerini işaretle: isme dokundukça <i>Güvenilir → Şüpheli → Kötü taraf</i> diye değişir. Sadece sen görürsün.</p>
+    ${pickList(al.filter(id => id !== ctx.me), { act: 'tag', note: id => tagPill(myTag(id)) })}</div>`;
 }
 function vkSeerNotes(ctx) {
   const list = ctx.g.priv[ctx.me] || [];
@@ -452,7 +452,7 @@ function vkPlayers(ctx, narr) {
   return `<h2>Köy · ${vkAlive(g).length} hayatta</h2><div class="plist">${g.order.map(id => {
     const R = ROLES[g.roles[id]];
     const show = narr || vkShowRole(g, id, cfg); // kendi rolün bile listede görünmez: yandaki ekrana bakmasın
-    return `<div class="p ${g.alive[id] ? '' : 'dead'}" style="--c:${show ? R.color : 'var(--line)'}"><span class="pe">${show ? R.emoji : g.alive[id] ? '🙂' : '💀'}</span><span>${nm(id)}${g.mayor === id ? ' 🎖️' : ''}${id === ctx.me ? ' <small>(sen)</small>' : ''}${!g.alive[id] && !show ? '<br><small>rolü gizli</small>' : show ? `<br><small>${R.name}</small>` : ''}</span><b class="tg">${myTag(id)}</b></div>`;
+    return `<div class="p ${g.alive[id] ? '' : 'dead'}" style="--c:${show ? R.color : 'var(--line)'}"><span class="pe">${show ? R.emoji : g.alive[id] ? '🙂' : '💀'}</span><span>${nm(id)}${g.mayor === id ? ' 🎖️' : ''}${id === ctx.me ? ' <small>(sen)</small>' : ''}${!g.alive[id] && !show ? '<br><small>rolü gizli</small>' : show ? `<br><small>${R.name}</small>` : ''}${id !== ctx.me && g.alive[id] && myTag(id) ? `<br>${tagPill(myTag(id))}` : ''}</span></div>`;
   }).join('')}</div>`;
 }
 function vkLog(ctx) {
@@ -471,15 +471,21 @@ function vkGodView(ctx) {
   }
   return `<div class="god"><b>📜 Anlatıcı görünümü</b>${s ? '<br>' + s : ''}<br><small>İksirler: ${g.heal ? '💚' : '—'} ${g.poison ? '☠️' : '—'} · Doktor dün: ${g.lastProt ? nm(g.lastProt) : '—'}</small></div>`;
 }
-function vkWillDialog(ctx) {
+/* Defterin en üstündeki "Son mektubum" bölümü (Town of Salem tarzı) */
+function vkNotebook(ctx) {
   const R = ctx.R, g = ctx.g;
+  if (!g.roles || !g.roles[ctx.me] || g.phase === 'over') return null;
   const cur = ((R.mine || {}).will || {});
-  const m = modal(`<h3>✉️ Mektubum</h3><p class="hint">Öldüğünde herkese okunur (Town of Salem'deki gibi). Rolünü, şüphelerini, bildiklerini yaz. Yazdıkça kaydedilir.</p>
-    <textarea id="willt" rows="7" maxlength="400" placeholder="Ben Doktor'um. Gece 1 Ayşe'yi korudum…">${esc(cur.g === g.gid ? cur.t : '')}</textarea>
-    <button class="btn wide" data-m="x">Kaydet ve kapat</button>`, (b, close) => { if (b.dataset.m === 'x') { save(); close(); } });
+  const txt = cur.g === g.gid ? cur.t : '';
+  if (!g.alive[ctx.me]) return { html: `<div class="nbsec will"><b>✉️ Son mektubun</b><small>Öldün; mektubun herkese okundu.</small></div>${txt ? `<div class="letter">${esc(txt).replace(/\n/g, '<br>')}</div>` : ''}` };
   let h;
-  const save = () => { clearTimeout(h); R.setMine({ will: { g: g.gid, t: m.el.querySelector('#willt').value.slice(0, 400) } }); };
-  m.el.querySelector('#willt').addEventListener('input', () => { clearTimeout(h); h = setTimeout(save, 800); });
+  const save = m => { clearTimeout(h); const t = m.el.querySelector('#willt'); if (t) R.setMine({ will: { g: g.gid, t: t.value.slice(0, 400) } }); };
+  return {
+    html: `<div class="nbsec will"><b>✉️ Son mektubum</b><small>Öldüğünde <u>herkese okunur</u>. Rolünü, kimi koruduğunu, şüphelerini yaz.</small></div>
+      <textarea id="willt" class="willt" rows="4" maxlength="400" placeholder="Ben Doktor'um. Gece 1 Ayşe'yi korudum…">${esc(txt)}</textarea>`,
+    bind: m => m.el.querySelector('#willt').addEventListener('input', () => { clearTimeout(h); h = setTimeout(() => save(m), 800); }),
+    save,
+  };
 }
 function vkRemoveDialog(ctx) {
   const g = ctx.g;

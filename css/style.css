@@ -293,3 +293,18 @@ details.rules p { margin: 8px 0 0; }
 /* Bilinen oyun adı etiketi */
 .aka { display: block; font-style: normal; font-size: .72rem; font-weight: 600; color: var(--c, #a78bfa); opacity: .9; margin: 2px 0 4px; letter-spacing: .01em; }
 .minfo .aka { font-size: .85rem; margin: -4px 0 8px; }
+
+/* Defter: bölümler ve şüphe etiketleri (rol emojisi yerine yazılı etiket) */
+.nbsec { margin: 14px 0 6px; display: flex; flex-direction: column; gap: 2px; }
+.nbsec small { color: var(--mu); font-size: 12.5px; }
+.nbsec.will { padding: 10px 12px; border-radius: 12px; background: #f5e9c933; border: 1px dashed #e8d5a3; margin-top: 4px; }
+.willt { background: #fbf3df; color: #3b2f1a; font-family: Georgia, serif; border-color: #e8d5a3; }
+.tagp { display: inline-block; white-space: nowrap; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); }
+.tagnone { color: var(--mu); font-size: 12px; font-style: normal; opacity: .7; }
+.tagl .tagrow { gap: 8px; }
+.codechip.nb { font: 700 13px system-ui, sans-serif; letter-spacing: 0; padding: 8px 10px; }
+header .codechip { padding: 7px 10px; font-size: 13px; flex-shrink: 0; }
+@media (max-width: 380px) { .codechip.nb span { display: none; } }
+.plist .p { min-width: 0; }
+.plist .p > span:not(.pe) { min-width: 0; overflow-wrap: anywhere; }
+.plist .p .tagp { margin-top: 3px; font-size: 10.5px; padding: 1px 6px; }

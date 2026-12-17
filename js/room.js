@@ -219,7 +219,7 @@ function roomScreen(R) {
   if (!R.loaded) return { html: head('Oda ' + R.code) + '<div class="pass"><div class="big spin">⏳</div><p>Bağlanılıyor…</p></div>' };
   if (R.missing) return { html: head('Oda ' + R.code) + `<div class="pass"><div class="big">🤷</div><h2>Oda bulunamadı</h2><p>Kodu kontrol et ya da yeni oda kur.</p><a class="btn big wide" href="#/">Ana sayfa</a></div>` };
   const S = R.state;
-  const chip = `<button class="codechip" data-act="note" aria-label="Not defteri">📝</button><button class="codechip" data-act="share" aria-label="Oda kodunu paylaş">${R.code} 🔗</button>`;
+  const chip = `<button class="codechip nb" data-act="note" aria-label="Defterim">📝<span> Defter</span></button><button class="codechip" data-act="share" aria-label="Oda kodunu paylaş">${R.code} 🔗</button>`;
   const common = {
     share: () => shareCode(R.code),
     note: () => openNotebook(R),
@@ -426,29 +426,39 @@ function modal(html, onClick) {
   return { el: m, close };
 }
 
-/* ---------- Not defteri (bu telefonda saklanır) ---------- */
-const TAGS = ['', '😇', '🤔', '🧛', '❓'];
-const TAGNAME = { '😇': 'güvenilir', '🤔': 'şüpheli', '🧛': 'vampir/hain bence', '❓': 'emin değilim' };
+/* ---------- Not defteri (bu telefonda saklanır) ----------
+   Şüphe etiketleri bilerek rol emojisi DEĞİL: 🧛/😇 gibi işaretler rol açıklanmış sanılıyordu. */
+const TAGS = ['', 'g', 's', 'k'];
+const TAGINFO = { g: { t: '✓ Güvenilir', c: '#22c55e' }, s: { t: '? Şüpheli', c: '#f59e0b' }, k: { t: '✗ Kötü taraf', c: '#ef4444' } };
+const TAG_OLD = { '😇': 'g', '🤔': 's', '🧛': 'k', '❓': 's' };
+const normTag = t => TAG_OLD[t] || (TAGINFO[t] ? t : '');
+const tagPill = t => (TAGINFO[t] ? `<span class="tagp" style="--tc:${TAGINFO[t].c}">${TAGINFO[t].t}</span>` : '');
+const nextTag = t => TAGS[(TAGS.indexOf(normTag(t)) + 1) % TAGS.length];
 function openNotebook(R) {
   const key = 'note:' + R.code;
   const tags = store.get(key + ':tags', {});
   const list = R.players.filter(p => p.id !== R.me);
-  const m = modal(`<h3>📝 Not defterim</h3><p class="hint">Sadece bu telefonda saklanır, kimse göremez.</p>
-    <div class="tagl">${list.map(p => `<button class="tagrow" data-m="tag" data-id="${p.id}"><span>${esc(p.name)}</span><b>${tags[p.id] || '·'}</b></button>`).join('')}</div>
-    <p class="hint">Dokundukça değişir: 😇 güvenilir · 🤔 şüpheli · 🧛 kötü taraf · ❓ emin değilim</p>
-    <textarea id="notes" rows="8" placeholder="Gece 1: Ali çok sessizdi…">${esc(store.get(key, ''))}</textarea>
+  const mod = R.state && R.state.phase === 'game' && ONLINE[R.state.game];
+  const extra = mod && mod.notebook ? mod.notebook(ctxOf(R)) : null;
+  const m = modal(`<h3>📝 Defterim</h3>
+    ${extra ? extra.html : ''}
+    <div class="nbsec"><b>🕵️ Şüphelerim</b><small>Sadece sen görürsün. İsme dokundukça değişir.</small></div>
+    <div class="tagl">${list.map(p => `<button class="tagrow" data-m="tag" data-id="${p.id}"><span>${esc(p.name)}</span>${tagPill(normTag(tags[p.id])) || '<i class="tagnone">işaretle</i>'}</button>`).join('')}</div>
+    <div class="nbsec"><b>🔒 Gizli notlarım</b><small>Sadece bu telefonda saklanır, kimse okuyamaz.</small></div>
+    <textarea id="notes" rows="5" placeholder="Gece 1: Ali çok sessizdi…">${esc(store.get(key, ''))}</textarea>
     <button class="btn wide" data-m="x">Kapat</button>`, (b, close) => {
-    if (b.dataset.m === 'x') return close();
+    if (b.dataset.m === 'x') { if (extra && extra.save) extra.save(m); close(); R.lastHtml = ''; R.render(); return; }
     if (b.dataset.m === 'tag') {
       const id = b.dataset.id;
-      tags[id] = TAGS[(TAGS.indexOf(tags[id] || '') + 1) % TAGS.length];
+      tags[id] = nextTag(tags[id]);
       store.set(key + ':tags', tags);
-      b.querySelector('b').textContent = tags[id] || '·';
+      b.querySelector('.tagp, .tagnone').outerHTML = tagPill(tags[id]) || '<i class="tagnone">işaretle</i>';
     }
   });
   m.el.querySelector('#notes').addEventListener('input', e => store.set(key, e.target.value));
+  if (extra && extra.bind) extra.bind(m);
 }
-const myTag = id => (RM ? store.get('note:' + RM.code + ':tags', {})[id] || '' : '');
+const myTag = id => (RM ? normTag(store.get('note:' + RM.code + ':tags', {})[id] || '') : '');
 function setTag(id, t) { const k = 'note:' + RM.code + ':tags'; const x = store.get(k, {}); x[id] = t; store.set(k, x); }
 
 /* ---------- Oyuncu seçim listesi (oylar, gece hamleleri…) ---------- */
