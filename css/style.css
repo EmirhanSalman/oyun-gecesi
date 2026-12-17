@@ -27,7 +27,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hero p { color: var(--mu); margin: 6px 0 0; }
 .top { display: flex; align-items: center; gap: 8px; padding: 6px 0 12px; position: sticky; top: 0; background: linear-gradient(var(--bg) 70%, transparent); z-index: 5; }
 .top h1 { font-size: 20px; }
-.back { font-size: 34px; line-height: 1; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--bg2); padding-bottom: 4px; }
+.backbtn { font-size: 34px; line-height: 1; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--bg2); padding-bottom: 4px; }
 
 /* Butonlar */
 .btn { display: block; text-align: center; background: var(--ac); color: #fff; font-weight: 650; padding: 13px 18px; border-radius: 14px; transition: transform .08s, filter .15s; }

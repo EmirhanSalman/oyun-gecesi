@@ -45,7 +45,7 @@ function toast(msg) {
 }
 
 /* ---------- Form bileşenleri ---------- */
-const hdr = (title, back = '') => `<header class="top"><a class="back" href="#/${back}" aria-label="Geri">‹</a><h1>${title}</h1></header>`;
+const hdr = (title, back = '') => `<header class="top"><a class="backbtn" href="#/${back}" aria-label="Geri">‹</a><h1>${title}</h1></header>`;
 
 function stepper(key, label, min, max, hint = '') {
   return `<div class="srow"><div><div class="lbl">${label}</div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>
