@@ -61,6 +61,16 @@ function ggStep(g0, act, now) {
   }
   return null;
 }
+/* Yönetici: biri takıldıysa (telefonu kapandı vb.) beklemeyi bitir.
+   Rol ekranı → geç · lider seçmiyorsa → sıradaki lider · oy vermeyen → red · görevde seçmeyen → ✅ */
+function ggForce(g0, act, now) {
+  const A = id => { const a = act(id); return a && a.pk === g0.pk ? a : null; };
+  if (g0.phase === 'roles0') { const g = clone(g0); g.phase = 'pick'; g.pk += 1; return g; }
+  if (g0.phase === 'pick') { const g = clone(g0); g.leader = (g.leader + 1) % g.order.length; g.pk += 1; return g; }
+  if (g0.phase === 'vote') return ggStep(g0, id => A(id) || { pk: g0.pk, v: 'n' }, now);
+  if (g0.phase === 'mission') return ggStep(g0, id => A(id) || (g0.team.includes(id) ? { pk: g0.pk, m: 'ok' } : null), now);
+  return null;
+}
 ONLINE.gorev = {
   defaults: () => ({ m: 0 }),
   check(ctx) {
@@ -116,6 +126,10 @@ ONLINE.gorev = {
       vy: () => ctx.send({ v: 'y' }), vn: () => ctx.send({ v: 'n' }),
       mok: () => ctx.send({ m: 'ok' }), mx: () => ctx.send({ m: 'x' }),
       guess(t) { if (confirm(`${pname(t)} Muhbir mi? Bu son karar.`)) ctx.send({ t }); },
+      force() {
+        const what = { roles0: 'Rolünü onaylamayanlar beklenmeden oyun başlasın', pick: 'Lider sırası bir sonraki kişiye geçsin', vote: 'Oy vermeyenler RED saysın', mission: 'Görevde seçim yapmayanlar ✅ Başarılı saysın' }[g.phase];
+        if (what && confirm(what + '. Emin misin?')) ctx.update((gg, s) => { const r = ggForce(gg, ctx.act, Date.now()); if (!r) return false; s.g = r; });
+      },
     };
     const track = `<div class="track">${GG_TEAMS[n].map((t, i) => { const r = g.res[i]; return `<div class="tm ${r ? (r.ok ? 'ok' : 'bad') : i === g.res.length && g.phase !== 'over' ? 'cur' : ''}"><b>${r ? (r.ok ? '✅' : '❌') : t}</b><small>${r ? (r.fails ? r.fails + ' sabotaj' : 'temiz') : ggNeed(n, i) > 1 ? '2 sabotaj' : 'kişi'}</small></div>`; }).join('')}</div>
       <p class="hint center">Red sayacı: ${'🔴'.repeat(g.rejects)}${'⚪'.repeat(5 - g.rejects)} · 👑 Lider: <b>${nm(leader)}</b></p>`;
@@ -152,8 +166,10 @@ ONLINE.gorev = {
         : '<div class="pass"><div class="big">🔎</div><h2>Hainler Muhbir\'i arıyor…</h2><p>Sadıklar 3 görevi kazandı! Ama hainler Muhbir\'i bulursa oyunu çalarlar.</p></div>';
     } else if (g.phase === 'over') {
       body = `<div class="win">${g.win === 'hain' ? '🗡️ Hainler kazandı!' : '🛡️ Sadıklar kazandı!'}<small>${esc(g.why)}</small></div>
-        <h2>Roller</h2><div class="plist">${g.order.map(id => { const r = GG_ROLES[g.roles[id]]; return `<div class="p" style="--c:${r.color}"><span class="pe">${r.emoji}</span><span>${nm(id)}<br><small>${r.name}</small></span></div>`; }).join('')}</div>${overButtons(ctx.R)}`;
+        <h2>Roller</h2><div class="plist">${g.order.map(id => { const r = GG_ROLES[g.roles[id]]; return `<div class="p" style="--c:${r.color}"><span class="pe">${av(id, 'lg')}<i class="rb">${r.emoji}</i></span><span>${nm(id)}<br><small>${r.name}</small></span></div>`; }).join('')}</div>${overButtons(ctx.R)}`;
     }
-    return { html: top + track + body, acts };
+    const stuck = ['roles0', 'pick', 'vote', 'mission'].includes(g.phase);
+    const hostTools = ctx.isHost && stuck ? `<details class="hostmenu"><summary>👑 Yönetici araçları</summary><button class="btn ghost wide" data-act="force">⏭ Takılanı bekleme, devam et</button><p class="hint">Telefonu kapanan ya da cevap vermeyen biri olursa kullan.</p></details>` : '';
+    return { html: top + track + body + hostTools, acts };
   },
 };

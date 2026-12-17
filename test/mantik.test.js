@@ -247,6 +247,41 @@ T('şifre ağı', () => {
   }
 });
 
+/* ---------------- Oyundan ayrılma, takılma, avatar ---------------- */
+T('ayrılma ve takılma', () => {
+  const cfg = { mode: 'auto', nt: 60, dt: 180, reveal: false, trial: true };
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const g = ctx.vkStart(cfg, ids, 'a', [], Math.random, 1);
+  const vil = ids.filter(id => g.roles[id] !== 'vampir');
+  g.phase = 'defense'; g.accused = vil[0]; g.day = 1;
+  const r = ctx.vkRemove(JSON.parse(JSON.stringify(g)), vil[0], cfg, 5);
+  ok(r && r.phase === 'news' && r.news.extra.why === 'sanık oyundan ayrıldı', 'sanık ayrılınca kimse asılmaz, oyun devam eder');
+  ok(r && !r.log.join(' ').includes(run('ROLES')[g.roles[vil[0]]].name + ')'), 'gizli rol modunda ayrılanın rolü yazılmaz');
+  const vamp = ids.find(id => g.roles[id] === 'vampir');
+  const r2 = ctx.vkRemove(JSON.parse(JSON.stringify(Object.assign({}, g, { phase: 'day' }))), vamp, cfg, 5);
+  ok(r2 && r2.phase === 'over' && r2.winner === 'koy', 'tek vampir ayrılınca köylüler kazanır');
+  ok(ctx.vkRemove(JSON.parse(JSON.stringify(r2)), vil[1], cfg, 6) === null, 'bitmiş oyunda çıkarma yok');
+
+  // Gizli Görev: takılan oyuncu
+  const order = ['a', 'b', 'c', 'd', 'e'];
+  const gg = { order, roles: { a: 'hain', b: 'hain', c: 'sadik', d: 'sadik', e: 'sadik' }, leader: 0, res: [], rejects: 0, phase: 'vote', team: ['a', 'c'], pk: 10 };
+  const acts = { a: { pk: 10, v: 'y' }, b: { pk: 10, v: 'y' }, c: { pk: 10, v: 'y' } };
+  const f1 = ctx.ggForce(gg, id => acts[id] || null, 1);
+  ok(f1 && f1.phase === 'mission', 'oy vermeyenler red sayılır (3/5 evet → onay)');
+  const f2 = ctx.ggForce(Object.assign({}, gg, { phase: 'mission' }), id => (id === 'a' ? { pk: 10, m: 'x' } : null), 1);
+  ok(f2 && f2.res.length === 1 && !f2.res[0].ok, 'görevde seçmeyen ✅ sayılır, hain sabotajı geçerli');
+  const f3 = ctx.ggForce(Object.assign({}, gg, { phase: 'pick' }), () => null, 1);
+  ok(f3 && f3.leader === 1 && f3.phase === 'pick', 'seçim yapmayan liderin sırası geçer');
+
+  // Avatarlar: odada herkes farklı
+  for (let n = 1; n <= 20; n++) {
+    const pl = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, data: { av: i % 3 } }));
+    const m = ctx.assignAvatars(pl);
+    ok(new Set(Object.values(m)).size === n, 'avatarlar çakışmaz');
+  }
+  ok(run(`AVATARS.every((a, i) => /^<svg/.test(avatarSvg(i)) && !/undefined|NaN/.test(avatarSvg(i)))`), 'avatar çizimleri');
+});
+
 /* ---------------- İçerik ---------------- */
 T('içerik', () => {
   ok(run(`TABU.every(s => { const p = s.split('|'); return p.length === 2 && p[1].split(',').length === 5; })`), 'tabu kartları 5 yasaklı kelimeli');

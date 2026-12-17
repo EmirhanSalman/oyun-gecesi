@@ -50,6 +50,19 @@ function say(text) { // yönetici telefonundan sesli anlatım
   } catch (e) { /* ses yok */ }
 }
 function buzz(p = 200) { if (navigator.vibrate) navigator.vibrate(p); }
+/* Oyun sürerken ekran kararmasın (sekme gizlenince tarayıcı bırakır, dönünce tekrar alınır) */
+let ROOM_WAKE = null, ROOM_WAKE_ASK = false;
+async function roomWake(on) {
+  if (ROOM_WAKE_ASK) return;
+  try {
+    if (on && !ROOM_WAKE && !ROOM_WAKE_ASK && navigator.wakeLock && document.visibilityState === 'visible') {
+      ROOM_WAKE_ASK = true;
+      ROOM_WAKE = await navigator.wakeLock.request('screen');
+      ROOM_WAKE.addEventListener('release', () => { ROOM_WAKE = null; });
+    } else if (!on && ROOM_WAKE) { const l = ROOM_WAKE; ROOM_WAKE = null; l.release(); }
+  } catch (e) { /* desteklenmiyor */ }
+  ROOM_WAKE_ASK = false;
+}
 
 /* ---------- Geri sayım: [data-dl] taşıyan her öğe kendini günceller ---------- */
 setInterval(() => {
@@ -169,11 +182,14 @@ function openRoom(code) {
   R.changed = () => { R.hostTick(); R.render(); };
   R.render = () => {
     if (!location.hash.startsWith('#/r/' + code)) return;
+    roomWake(R.state && R.state.phase === 'game');
     const out = roomScreen(R);
     if (out.html === R.lastHtml) return;
     R.lastHtml = out.html;
     const S = R.state || {}, key = [S.phase, S.game, S.g && S.g.phase, S.g && S.g.round].join('|');
     if (key !== R.lastKey) FLIP = false;
+    // Oyunda aşama değişince her telefon kısaca titresin: "ekrana bak"
+    if (R.lastKey && key !== R.lastKey && S.phase === 'game' && document.visibilityState === 'visible') buzz(90);
     view(out.html, out.acts, key === R.lastKey); // yeni ekrana geçince başa kaydır
     R.lastKey = key;
     if (out.after) out.after();
@@ -192,7 +208,7 @@ function openRoom(code) {
     R.hostTick();
     if (R.state && !R.isHost() && Date.now() - R.hostSeen > 15000) R.render();
   }, 1000);
-  R.close = () => { clearInterval(iv); R.conn.close(); };
+  R.close = () => { clearInterval(iv); R.conn.close(); roomWake(false); };
   return R;
 }
 

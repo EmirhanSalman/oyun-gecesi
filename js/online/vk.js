@@ -220,6 +220,21 @@ function vkLynch(g, io, id, extra) {
   vkAfterDeaths(g, io, [item], '⚖️ Köyün kararı', 'night', extra);
 }
 
+/* Oyundan ayrılan oyuncu: ölü sayılır; o an beklenen kişiyse oyun takılmasın */
+function vkRemove(g, id, cfg, now) {
+  if (!g.alive[id] || g.phase === 'over') return null;
+  g.alive[id] = false;
+  g.log.push(`🚪 ${pname(id)} oyundan ayrıldı${cfg.reveal ? ` (${ROLES[g.roles[id]].name})` : ''}.`);
+  const w = vkWinner(g);
+  if (w) { g.winner = w; g.news = { title: 'Oyun bitti', items: [], next: 'night', extra: null, day: g.day }; vkPhase(g, 'over', 0, now); return g; }
+  if (['defense', 'verdict'].includes(g.phase) && g.accused === id) {
+    g.log.push(`🗳️ Gün ${g.day}: sanık ayrıldığı için kimse asılmadı.`);
+    vkNews(g, [], 'Kimse asılmadı', 'night', now, { why: 'sanık oyundan ayrıldı' });
+  } else if (g.phase === 'hunter' && g.hunter === id) g.dl = now;            // atış yapılmadan devam
+  else if (g.phase === 'witch' && g.roles[id] === 'cadi') g.dl = now;
+  return g;
+}
+
 /* ---------- Arayüz ---------- */
 const vkIO = ctx => ({
   act: ctx.act, data: ctx.data, now: ctx.now, cfg: ctx.cfg, rand: Math.random, name: pname,
@@ -365,6 +380,8 @@ function vkView(ctx) {
     const done = al.filter(id => ctx.act(id) && ctx.act(id).t).length;
     body = `<div class="act"><h3>🗳️ Oylama</h3><p>${alive ? 'Kim asılsın? Oylar herkese açıktır, değiştirebilirsin.' : 'Ölüler oy veremez.'} <b>${done}/${al.length}</b> oy verdi.</p>
       ${pickList(al, { sel: A.t, act: alive ? 'pick' : 'nop', disabled: id => !alive || id === me, note: id => voters(id).map(v => nm(v) + (g.mayor === v ? '×2' : '')).join(', '), extra: [{ id: 'pas', label: `🤷 Pas (kimse asılmasın) <small class="pnote">${voters('pas').map(nm).join(', ')}</small>` }] })}</div>`;
+    if (alive && role === 'muhtar' && !g.mayor) body += '<button class="btn ghost wide" data-act="mayor">🎖️ Muhtar olduğumu açıkla <small>oyun 2 sayılır</small></button>';
+    acts.mayor = () => { if (confirm('Herkese Muhtar olduğunu açıklayacaksın. Emin misin?')) R.setMine({ mx: g.gid }); };
     if (!alive) acts.pick = () => {};
   } else if (g.phase === 'defense') {
     body = `<div class="pass"><div class="big">⚖️</div><small>Savunma</small><h2>${nm(g.accused)}</h2><p>${g.accused === me ? 'Söz sende! Kendini savun.' : 'En çok oyu aldı. Savunmasını dinleyin.'}</p></div>
@@ -489,17 +506,11 @@ function vkNotebook(ctx) {
 }
 function vkRemoveDialog(ctx) {
   const g = ctx.g;
-  modal(`<h3>Oyundan çıkar</h3><p class="hint">Oyunu bırakmak zorunda kalan biri ölü sayılır, rolü açıklanır.</p>${vkAlive(g).map(id => `<button class="btn ghost wide" data-m="r" data-id="${id}">${nm(id)}</button>`).join('')}`, (b, close) => {
+  modal(`<h3>Oyundan çıkar</h3><p class="hint">Oyunu bırakmak zorunda kalan biri ölü sayılır${ctx.cfg.reveal ? ', rolü açıklanır' : ''}. Mektubu okunmaz.</p>${vkAlive(g).map(id => `<button class="btn ghost wide" data-m="r" data-id="${id}">${nm(id)}</button>`).join('')}`, (b, close) => {
     if (b.dataset.m !== 'r') return;
     close();
     const id = b.dataset.id;
-    ctx.update(gg => {
-      if (!gg.alive[id]) return false;
-      gg.alive[id] = false;
-      gg.log.push(`🚪 ${pname(id)} oyundan ayrıldı (${ROLES[gg.roles[id]].name}).`);
-      const w = vkWinner(gg);
-      if (w) { gg.winner = w; gg.news = { title: 'Oyun bitti', items: [], next: 'night', extra: null, day: gg.day }; vkPhase(gg, 'over', 0, Date.now()); }
-    });
+    ctx.update(gg => vkRemove(gg, id, ctx.cfg, Date.now()) || false);
   });
 }
 /* Sesli anlatım: sadece yöneticinin telefonu, her aşama değişiminde bir kez */
